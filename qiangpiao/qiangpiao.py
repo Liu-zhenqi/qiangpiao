@@ -2,7 +2,7 @@ from selenium import webdriver
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import Select
-from selenium.common.exceptions import NoSuchElementException
+from selenium.common.exceptions import NoSuchElementException,ElementNotVisibleException
 import openpyxl
 from selenium.webdriver.common.by import By
 driver = webdriver.Firefox()
@@ -21,6 +21,7 @@ class TrainSpider(object):
         self.trains = trains
         self.passenger_name_list=passenger_name_list
         self.selectd_no=None
+        self.selectd_seat=None
     #登陆
     def login(self):
         driver.get(self.login_url)
@@ -97,12 +98,31 @@ class TrainSpider(object):
         for seat_type in seat_types:
             try:
                 seat_select.select_by_value(seat_type)
+                self.selectd_seat=seat_type
             except NoSuchElementException:
                 continue
             else:
                 break
+        WebDriverWait(driver,1000).until(
+            ec.element_to_be_clickable((By.ID,'submitOrder_id'))
+        )
         submit_btn=driver.find_element_by_id('submitOrder_id')
         submit_btn.click()
+
+        WebDriverWait(driver,1000).until(
+            ec.presence_of_all_elements_located((By.CLASS_NAME,'dhtmlx_window_active'))
+        )
+        WebDriverWait(driver,1000).until(
+            ec.element_to_be_clickable((By.ID,'qr_submit_id'))
+        )
+        submit_btn=driver.find_element_by_id('qr_submit_id')
+        while submit_btn:
+            try:
+                submit_btn.click()
+                submit_btn=driver.find_element_by_id('qr_submit_id')
+            except ElementNotVisibleException:
+                break
+        print(f'抢到了[self.selected_no]的[self.selected_seat]')
 
     #调用
     def run(self):
